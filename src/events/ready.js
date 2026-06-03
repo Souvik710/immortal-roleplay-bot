@@ -1,10 +1,10 @@
-const { ActivityType } = require('discord.js');
-const { REST, Routes } = require('@discordjs/rest');
+const { ActivityType, Routes } = require('discord.js');
+const { REST } = require('@discordjs/rest');
 const fs = require('fs');
 const path = require('path');
 
 module.exports = {
-  name: 'ready',
+  name: 'clientReady',
   once: true,
   async execute(client) {
     console.log(`[BOT] ✅ Logged in as ${client.user.tag}`);

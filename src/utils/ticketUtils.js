@@ -6,11 +6,9 @@ const {
   ButtonBuilder,
   ButtonStyle,
 } = require('discord.js');
-const { QuickDB } = require('quick.db');
+const db = require('./db');
 const discordTranscripts = require('discord-html-transcripts');
 const { sendLog } = require('./logger');
-
-const db = new QuickDB({ filePath: 'data/tickets.sqlite' });
 
 /**
  * Opens a new ticket channel for the given user.
@@ -21,7 +19,7 @@ async function openTicket(interaction, client) {
   const categoryId = process.env.TICKET_CATEGORY_ID;
 
   // Check if user already has an open ticket
-  const existing = await db.get(`ticket_user_${member.id}`);
+  const existing = db.get(`ticket_user_${member.id}`);
   if (existing) {
     return interaction.reply({
       embeds: [
@@ -47,7 +45,7 @@ async function openTicket(interaction, client) {
     },
   ];
 
-  // Give staff roles access (bot has admin, so it can always see)
+  // Give staff roles access
   const staffRole = guild.roles.cache.find(r => r.permissions.has(PermissionFlagsBits.ManageMessages));
   if (staffRole) {
     overwrites.push({
@@ -56,7 +54,7 @@ async function openTicket(interaction, client) {
     });
   }
 
-  let channelOptions = {
+  const channelOptions = {
     name: `ticket-${member.user.username}`,
     type: ChannelType.GuildText,
     permissionOverwrites: overwrites,
@@ -71,8 +69,8 @@ async function openTicket(interaction, client) {
   const ticketChannel = await guild.channels.create(channelOptions);
 
   // Store in DB
-  await db.set(`ticket_user_${member.id}`, ticketChannel.id);
-  await db.set(`ticket_channel_${ticketChannel.id}`, {
+  db.set(`ticket_user_${member.id}`, ticketChannel.id);
+  db.set(`ticket_channel_${ticketChannel.id}`, {
     userId: member.id,
     createdAt: Date.now(),
   });
@@ -124,7 +122,7 @@ async function openTicket(interaction, client) {
  */
 async function closeTicket(interaction, client) {
   const channel = interaction.channel;
-  const ticketData = await db.get(`ticket_channel_${channel.id}`);
+  const ticketData = db.get(`ticket_channel_${channel.id}`);
 
   if (!ticketData) {
     return interaction.reply({
@@ -194,8 +192,8 @@ async function closeTicket(interaction, client) {
   } catch (_) {}
 
   // Clean up DB
-  await db.delete(`ticket_user_${ticketData.userId}`);
-  await db.delete(`ticket_channel_${channel.id}`);
+  db.delete(`ticket_user_${ticketData.userId}`);
+  db.delete(`ticket_channel_${channel.id}`);
 
   await sendLog(client, {
     title: 'Ticket Closed',
